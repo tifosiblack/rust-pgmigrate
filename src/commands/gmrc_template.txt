@@ -1,0 +1,76 @@
+{
+  /*
+   * Database connection strings. We recommend leaving these unset and using
+   * the DATABASE_URL, SHADOW_DATABASE_URL and ROOT_DATABASE_URL environment
+   * variables instead.
+   *
+   * - connectionString: the database to run the migrations against.
+   * - shadowConnectionString: the shadow database, WHICH IS RESET FREQUENTLY.
+   * - rootConnectionString: used to drop and create databases in `reset`,
+   *   `commit` and `uncommit`. Not needed in production.
+   */
+  // "connectionString": "postgres://appuser:apppassword@host:5432/appdb",
+  // "shadowConnectionString": "postgres://appuser:apppassword@host:5432/appdb_shadow",
+  // "rootConnectionString": "postgres://adminuser:adminpassword@host:5432/postgres",
+
+  /*
+   * pgSettings: key-value settings to be automatically loaded into PostgreSQL
+   * before running migrations, using an equivalent of `SET <key> TO <value>`.
+   */
+  "pgSettings": {
+    // "search_path": "app_public,app_private,app_hidden,public",
+  },
+
+  /*
+   * placeholders: substituted in SQL files when compiled/executed. Keys must
+   * look like `:COLON_PREFIXED_ALL_CAPS`. Values are strings, inserted verbatim
+   * with NO ESCAPING AT ALL, so only use "safe" values.
+   *
+   * The special value "!ENV" uses the environment variable of the same name.
+   * `:DATABASE_NAME` and `:DATABASE_OWNER` are set automatically.
+   */
+  "placeholders": {
+    // ":DATABASE_VISITOR": "!ENV", // Uses the DATABASE_VISITOR variable
+  },
+
+  /*
+   * Actions run SQL files (relative to the migrations folder) or commands at
+   * certain points. Commands have these environment variables set:
+   *
+   * - GM_DBURL: the PostgreSQL URL of the database being migrated
+   * - GM_DBNAME: the name of the database from GM_DBURL
+   * - GM_DBUSER: the user from GM_DBURL
+   * - GM_SHADOW: set to 1 for the shadow database, unset otherwise
+   *
+   * Set "shadow" to true or false to only run an action for the shadow or the
+   * main database. Prefix a file with "!" to run it with the root role (only
+   * in beforeReset and afterReset).
+   *
+   * Also available: beforeReset, beforeAllMigrations and beforeCurrent.
+   */
+
+  // After the database was recreated, before migrations run.
+  "afterReset": [
+    // "!install_extensions.sql",
+  ],
+
+  // Once all pending migrations have run.
+  "afterAllMigrations": [
+    // { "_": "command", "shadow": true, "command": "./scripts/dump-db" },
+  ],
+
+  // Once the current migration has run (`watch`).
+  "afterCurrent": [
+    // "seed.sql",
+  ],
+
+  // Contents of the current migration after a commit; should be a comment.
+  // "blankMigrationContent": "-- Write your migration here\n",
+
+  // Set to false to manage the graphile_migrate schema yourself.
+  // "manageGraphileMigrateSchema": true,
+
+  // "migrationsFolder": "./migrations",
+
+  "//generatedWith": "pgmigrate @VERSION@"
+}

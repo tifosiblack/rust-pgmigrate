@@ -1,0 +1,25 @@
+[package]
+name = "pgmigrate"
+version = "0.1.0"
+edition = "2024"
+description = "Roll-forward SQL migration tool for PostgreSQL, modelled on graphile-migrate"
+repository = "https://github.com/tifosiblack/rust-pgmigrate"
+publish = false
+
+[dependencies]
+anyhow = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+clap = { version = "4", features = ["derive"] }
+clap_complete = "4"
+json5 = "1"
+native-tls = "0.2"
+percent-encoding = "2"
+postgres = "0.19"
+postgres-native-tls = "0.5"
+regex = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
+sha1 = "0.11"
+url = "2"
+
+[dev-dependencies]
+tempfile = "3"
