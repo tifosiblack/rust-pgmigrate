@@ -11,6 +11,13 @@ curl -sSfL https://github.com/tifosiblack/rust-pgmigrate/releases/latest/downloa
   | sudo tar -xz -C /usr/local/bin ./pgmigrate
 ```
 
+Le binaire macOS n'est pas signé. S'il a été téléchargé avec un navigateur, il
+faut le débloquer avant de le lancer :
+
+```bash
+xattr -d com.apple.quarantine pgmigrate
+```
+
 ## Depuis les sources
 
 Il faut [Rust](https://rustup.rs) et, sous Linux, les en-têtes d'OpenSSL
