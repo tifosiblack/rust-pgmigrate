@@ -10,29 +10,29 @@ médiane de 10 mesures, en millisecondes.
 
 | Commande | pgmigrate | 1.4.1 | 2.0.0-rc.6 |
 | --- | ---: | ---: | ---: |
-| `status --skipDatabase` | 3 | 67 | 66 |
-| `migrate`, 100 migrations à appliquer | 266 | 533 | 537 |
-| `migrate`, 100 migrations déjà appliquées | 34 | 319 | 306 |
-| `migrate`, 1000 migrations déjà appliquées | 38 | 435 | 418 |
-| `watch --once`, migration modifiée | 93 | 317 | 315 |
-| `watch --once`, migration inchangée | 63 | 318 | 310 |
-| `commit`, après 100 autres migrations | 435 | 666 | 663 |
+| `status --skipDatabase` | 3 | 65 | 68 |
+| `migrate`, 100 migrations à appliquer | 253 | 564 | 559 |
+| `migrate`, 100 migrations déjà appliquées | 7 | 316 | 306 |
+| `migrate`, 1000 migrations déjà appliquées | 10 | 414 | 413 |
+| `watch --once`, migration modifiée | 13 | 327 | 319 |
+| `watch --once`, migration inchangée | 10 | 314 | 310 |
+| `commit`, après 100 autres migrations | 273 | 610 | 603 |
 
 Pendant que `watch` tourne :
 
 | Mesure | pgmigrate | 1.4.1 | 2.0.0-rc.6 |
 | --- | ---: | ---: | ---: |
-| De la sauvegarde à la base modifiée (ms) | 315 | 267 | 267 |
-| Mémoire maximale (Mo) | 12 | 55 | 55 |
+| De la sauvegarde à la base modifiée (ms) | 260 | 269 | 265 |
+| Mémoire maximale (Mo) | 8 | 56 | 56 |
 
 Pour lire ces chiffres :
 
 - graphile-migrate garde ses connexions ouvertes 200 ms avant de s'arrêter. Cette
   attente explique la plus grande partie de l'écart sur les commandes courtes.
-- Pendant `watch`, graphile-migrate est un peu plus rapide. Les deux outils
-  attendent 200 ms que le fichier soit stable, mais pgmigrate ouvre deux
-  connexions à chaque exécution et recharge les certificats du système à chaque
-  fois, soit environ 27 ms par connexion.
+- Pendant `watch`, les deux outils se valent : ils attendent 200 ms que le fichier
+  soit stable.
+- Avec un serveur qui utilise TLS, pgmigrate charge les certificats du système à
+  chaque connexion, soit environ 27 ms de plus sur cette machine.
 - Les migrations du test sont petites. Plus votre SQL est long à exécuter, plus
   les deux outils se rapprochent, puisque PostgreSQL fait alors le travail.
 
