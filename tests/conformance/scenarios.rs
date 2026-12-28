@@ -293,6 +293,24 @@ fn watch_reruns_only_changes() {
 }
 
 #[test]
+fn watch_ignores_comments_in_functions() {
+    conforms("body_comment", BOTH, |run| {
+        for body in [
+            "begin\n  -- before\n  return ' -- text';\nend",
+            "begin\n  /* after */\n\n    return ' -- text'; -- end\nend",
+            "begin\n  return ' -- other text';\nend",
+        ] {
+            run.current(&format!(
+                "{TRACED}create or replace function f() returns text as $$\n{body}\n$$ language plpgsql;\n\
+                 do $$\n{}\n$$;",
+                body.replace("return", "perform")
+            ));
+            run.run(0, &["watch", "--once"]);
+        }
+    });
+}
+
+#[test]
 fn reset() {
     conforms("reset", BOTH, |run| {
         run.write(

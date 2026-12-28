@@ -273,6 +273,13 @@ fn changed_migrations() {
                     b += &(random.pick(GAPS).to_string() + random.pick(GAPS));
                 }
             }
+            if random.below(2) == 0 {
+                for text in [&mut a, &mut b] {
+                    *text = format!(
+                        "create function f() returns int as $$begin {text} end$$ language plpgsql;"
+                    );
+                }
+            }
             vec![json!(a), json!(b)]
         },
         |args| json!(sql::normalize(str(&args[0])) == sql::normalize(str(&args[1]))),

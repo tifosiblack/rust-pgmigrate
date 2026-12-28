@@ -40,29 +40,6 @@ fn status_shows_full_names() {
 }
 
 #[test]
-fn changes_inside_function_bodies_are_run() {
-    differs("body_comment", |run, ours| {
-        let function = |comment: &str| {
-            format!(
-                "create or replace function f() returns int language sql as $$\n\
-                 {comment}\nselect 1 $$;"
-            )
-        };
-        for comment in ["-- before", "-- after"] {
-            run.current(&function(comment));
-            run.run(0, &["watch", "--once"]);
-        }
-        let source: String = run
-            .project
-            .client("")
-            .query_one("select prosrc from pg_proc where proname = 'f'", &[])
-            .unwrap()
-            .get(0);
-        assert_eq!(source.contains("after"), ours, "{source}");
-    });
-}
-
-#[test]
 fn a_failed_commit_keeps_the_headers() {
     differs("failed_headers", |run, ours| {
         let current = "--! Message: Broken\n\nnope;\n";
@@ -99,5 +76,25 @@ fn bang_comments_are_comments() {
     differs("bang", |run, ours| {
         run.current("/*! nothing */\n");
         run.run(if ours { 0 } else { 2 }, &["status"]);
+    });
+}
+
+/// White space matters in some languages, so only SQL and PL/pgSQL are cleaned.
+#[test]
+fn spaces_in_text_are_changes() {
+    differs("text_spaces", |run, ours| {
+        for spaces in [" ", "    "] {
+            run.current(&format!(
+                "create or replace view v as select $$a{spaces}b$$ as x;"
+            ));
+            run.run(0, &["watch", "--once"]);
+        }
+        let text: String = run
+            .project
+            .client("")
+            .query_one("select x from v", &[])
+            .unwrap()
+            .get(0);
+        assert_eq!(text == "a    b", ours, "{text}");
     });
 }

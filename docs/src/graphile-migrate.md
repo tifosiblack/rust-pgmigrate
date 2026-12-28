@@ -22,8 +22,8 @@ commande par commande.
 
 - `status` ne demande pas de base shadow, et affiche le nom complet des
   migrations en attente.
-- Un commentaire ou un espace modifié dans un corps de fonction (`$$ … $$`)
-  relance la migration, puisque le code stocké change.
+- Un espace ou un commentaire modifié dans un texte entre `$$` relance la
+  migration, sauf dans le code SQL ou PL/pgSQL d'une fonction ou d'un bloc `do`.
 - Un `commit` qui échoue laisse `current.sql` intact, en-têtes compris.
 - `--! no-transaction` est reconnu après des en-têtes comme `--! Message:`.
 - Une barre oblique inverse en fin de chaîne (`'\'`) est acceptée, alors que
