@@ -1,0 +1,9 @@
+[book]
+title = "pgmigrate"
+description = "Migrations SQL pour PostgreSQL, sur le modèle de graphile-migrate"
+language = "fr"
+
+[output.html]
+site-url = "/rust-pgmigrate/"
+git-repository-url = "https://github.com/tifosiblack/rust-pgmigrate"
+edit-url-template = "https://github.com/tifosiblack/rust-pgmigrate/edit/main/docs/{path}"

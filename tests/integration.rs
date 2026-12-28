@@ -399,3 +399,31 @@ fn includes_and_forced_actions() {
     project.ok(&["uncommit"]);
     assert_eq!(project.read("migrations/current.sql"), current);
 }
+
+/// Every example of the documentation must work, be repeatable, and commit.
+#[test]
+#[ignore = "requires PostgreSQL (TEST_ROOT_DATABASE_URL)"]
+fn documentation_examples() {
+    let project = Project::new("docs");
+    let folder = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("docs/src/exemples");
+    let mut examples: Vec<_> = fs::read_dir(folder)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .collect();
+    examples.sort();
+    assert!(!examples.is_empty());
+    for example in &examples {
+        fs::copy(example, project.path("migrations/current.sql")).unwrap();
+        project.ok(&["current"]);
+        // Forget the first run, so that the same contents run again.
+        connection::parse(&project.url(""))
+            .unwrap()
+            .connect()
+            .unwrap()
+            .batch_execute("delete from graphile_migrate.current")
+            .unwrap();
+        assert!(!project.ok(&["current"]).contains("unchanged"));
+        project.ok(&["commit"]);
+    }
+    assert_eq!(project.committed().len(), examples.len());
+}
