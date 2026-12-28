@@ -4,7 +4,12 @@ version = "0.1.0"
 edition = "2024"
 description = "Roll-forward SQL migration tool for PostgreSQL, modelled on graphile-migrate"
 repository = "https://github.com/tifosiblack/rust-pgmigrate"
+license = "MIT"
 publish = false
+
+[features]
+# Builds OpenSSL from source and links it statically, for portable binaries.
+vendored-tls = ["native-tls/vendored"]
 
 [dependencies]
 anyhow = "1"
@@ -23,3 +28,7 @@ url = "2"
 
 [dev-dependencies]
 tempfile = "3"
+
+[profile.release]
+lto = "thin"
+strip = true

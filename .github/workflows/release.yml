@@ -1,0 +1,76 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  # Checks the builds, without publishing, when the packaging changes.
+  pull_request:
+    paths: [.github/workflows/release.yml, Cargo.toml]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            os: ubuntu-latest
+          - target: aarch64-apple-darwin
+            os: macos-latest
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+      # Only the Linux build uses OpenSSL; the others use the system's TLS.
+      FEATURES: ${{ matrix.target == 'x86_64-unknown-linux-musl' && 'vendored-tls' || '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that the tag matches the version
+        if: github.ref_type == 'tag'
+        run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - run: rustup toolchain install stable --profile minimal --target "$TARGET" && rustup default stable
+      - run: cargo test --locked --release --target "$TARGET" --features "$FEATURES"
+      - run: cargo build --locked --release --target "$TARGET" --features "$FEATURES"
+      - name: Package
+        run: |
+          mkdir dist package
+          cp README.md LICENSE THIRD_PARTY_LICENSES.md package/
+          cp "target/$TARGET/release/pgmigrate"* package/
+          rm -f package/*.d package/*.pdb
+          ./package/pgmigrate --version
+          if [ "$RUNNER_OS" = Windows ]; then
+            (cd package && 7z a "../dist/pgmigrate-$TARGET.zip" .)
+          else
+            tar -czf "dist/pgmigrate-$TARGET.tar.gz" -C package .
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pgmigrate-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --draft --generate-notes --verify-tag
