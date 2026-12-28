@@ -20,7 +20,9 @@ jobs:
           - target: x86_64-unknown-linux-musl
             os: ubuntu-latest
           - target: aarch64-apple-darwin
-            os: macos-latest
+            # Apple Silicon machines are often unavailable, which cancels the
+            # job after 15 minutes. Intel ones can build for both.
+            os: macos-26-intel
           - target: x86_64-pc-windows-msvc
             os: windows-latest
     runs-on: ${{ matrix.os }}
@@ -36,7 +38,11 @@ jobs:
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y musl-tools
       - run: rustup toolchain install stable --profile minimal --target "$TARGET" && rustup default stable
-      - run: cargo test --locked --release --target "$TARGET" --features "$FEATURES"
+      - if: runner.os != 'macOS'
+        run: cargo test --locked --release --target "$TARGET" --features "$FEATURES"
+      # The machine can't run what it builds for Apple Silicon, which the CI tests.
+      - if: runner.os == 'macOS'
+        run: cargo test --locked --release
       - run: cargo build --locked --release --target "$TARGET" --features "$FEATURES"
       - name: Package
         run: |
@@ -44,7 +50,12 @@ jobs:
           cp README.md LICENSE THIRD_PARTY_LICENSES.md package/
           cp "target/$TARGET/release/pgmigrate"* package/
           rm -f package/*.d package/*.pdb
-          ./package/pgmigrate --version
+          if [ "$RUNNER_OS" = macOS ]; then
+            test "$(lipo -archs package/pgmigrate)" = arm64
+            codesign --verify --verbose package/pgmigrate # or macOS refuses to run it
+          else
+            ./package/pgmigrate --version
+          fi
           if [ "$RUNNER_OS" = Windows ]; then
             (cd package && 7z a "../dist/pgmigrate-$TARGET.zip" .)
           else
