@@ -12,6 +12,11 @@ passer d'un outil à l'autre.
 
 ## Installation
 
+Les binaires Linux (x86-64), macOS (Apple Silicon) et Windows (x86-64) sont
+joints aux [versions publiées](https://github.com/tifosiblack/rust-pgmigrate/releases).
+
+Pour compiler soi-même :
+
 ```bash
 cargo install --path .
 ```
@@ -101,3 +106,7 @@ cargo test    # tests unitaires
 export TEST_ROOT_DATABASE_URL="postgres://postgres:postgres@localhost/postgres"
 cargo test -- --include-ignored
 ```
+
+Pour publier une version, mettre à jour `version` dans `Cargo.toml`, puis
+pousser l'étiquette correspondante, par exemple `v0.1.0`. Les binaires sont
+alors joints à un brouillon de version, à relire puis à publier sur GitHub.

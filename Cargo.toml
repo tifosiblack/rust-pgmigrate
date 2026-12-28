@@ -6,6 +6,10 @@ description = "Roll-forward SQL migration tool for PostgreSQL, modelled on graph
 repository = "https://github.com/tifosiblack/rust-pgmigrate"
 publish = false
 
+[features]
+# Builds OpenSSL from source and links it statically, for portable binaries.
+vendored-tls = ["native-tls/vendored"]
+
 [dependencies]
 anyhow = "1"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
@@ -23,3 +27,7 @@ url = "2"
 
 [dev-dependencies]
 tempfile = "3"
+
+[profile.release]
+lto = "thin"
+strip = true
