@@ -57,6 +57,11 @@ cargo test    # tests unitaires
 export TEST_ROOT_DATABASE_URL="postgres://postgres:postgres@localhost/postgres"
 cargo test -- --include-ignored
 
+# Conformité et vitesse face à graphile-migrate, avec Node.js 22
+npm ci --prefix tests/conformance
+cargo test --features conformance --test conformance
+cargo bench --features conformance --bench graphile_migrate
+
 # Documentation, avec mdBook
 mdbook serve docs
 ```

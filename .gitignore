@@ -1,3 +1,4 @@
 /target
 .env
 /docs/book
+/tests/conformance/node_modules

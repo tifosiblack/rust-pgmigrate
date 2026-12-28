@@ -15,13 +15,20 @@ graphile-migrate à tout moment ; seule la version 2.0 comprend `--!include`.
 Pensez aussi aux commandes lancées par vos actions, si elles appellent
 `graphile-migrate`.
 
+Des [tests de conformité](comparaison.md#conformité) comparent les deux outils
+commande par commande.
+
 ## Différences
 
-- `status` ne demande pas de base shadow.
-- Un commentaire modifié dans un corps de fonction (`$$ … $$`) relance la
-  migration, puisque le code stocké change.
+- `status` ne demande pas de base shadow, et affiche le nom complet des
+  migrations en attente.
+- Un commentaire ou un espace modifié dans un corps de fonction (`$$ … $$`)
+  relance la migration, puisque le code stocké change.
 - Un `commit` qui échoue laisse `current.sql` intact, en-têtes compris.
 - `--! no-transaction` est reconnu après des en-têtes comme `--! Message:`.
+- Une barre oblique inverse en fin de chaîne (`'\'`) est acceptée, alors que
+  graphile-migrate refuse le fichier.
+- Un commentaire `/*! … */` est ignoré comme les autres.
 - Sans `sslmode`, TLS est utilisé si le serveur le propose.
 - L'option `logger` et l'utilisation comme bibliothèque Node ne sont pas
   reprises.
