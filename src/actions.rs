@@ -32,7 +32,8 @@ pub struct Action {
 
 pub fn parse(value: Option<&Value>, allow_root: bool) -> Result<Vec<Action>> {
     let specs = match value {
-        None | Some(Value::Null) => return Ok(Vec::new()),
+        None | Some(Value::Null | Value::Bool(false)) => return Ok(Vec::new()),
+        Some(Value::String(file)) if file.is_empty() => return Ok(Vec::new()),
         Some(Value::Array(specs)) => specs.as_slice(),
         Some(spec) => std::slice::from_ref(spec),
     };
@@ -77,7 +78,14 @@ fn parse_one(spec: &Value) -> Result<Action> {
         Some(Value::Bool(value)) => Ok(Some(*value)),
         Some(_) => bail!("Action property '{key}' must be a boolean (or not set)"),
     };
-    let kind = match string("_")?.as_str() {
+    // Like graphile-migrate, accept commands written for its versions up to 0.0.3.
+    let is_untagged_command = !fields.contains_key("_") && fields.contains_key("command");
+    let tag = if is_untagged_command {
+        "command".into()
+    } else {
+        string("_")?
+    };
+    let kind = match tag.as_str() {
         "sql" => ActionKind::Sql {
             file: string("file")?,
         },
@@ -189,6 +197,15 @@ mod tests {
         );
         assert!(!actions[0].root && actions[1].root);
         assert_eq!(actions[2].shadow, Some(true));
+        assert_eq!(
+            parse(Some(&json!({"command": "ls"})), true).unwrap()[0].kind,
+            ActionKind::Command {
+                command: "ls".into()
+            }
+        );
+        for nothing in [json!(null), json!(false), json!(""), json!([])] {
+            assert!(parse(Some(&nothing), true).unwrap().is_empty());
+        }
     }
 
     #[test]

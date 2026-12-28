@@ -35,6 +35,33 @@ jobs:
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked -- --include-ignored
 
+  # Compares the behaviour with graphile-migrate. Node.js is on the runner.
+  conformance:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      TEST_ROOT_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup toolchain install stable --profile minimal --component clippy && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - run: npm ci --prefix tests/conformance
+      - run: cargo clippy --locked --all-targets --features conformance -- -D warnings
+      - run: cargo test --locked --features conformance --test conformance
+      # Too noisy here to give useful numbers: only check that it works.
+      - run: BENCH_RUNS=1 cargo bench --locked --features conformance --bench graphile_migrate
+
   # Service containers only exist on Linux: use a server installed on the runner.
   test-other-systems:
     strategy:

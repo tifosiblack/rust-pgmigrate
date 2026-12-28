@@ -10,6 +10,8 @@ publish = false
 [features]
 # Builds OpenSSL from source and links it statically, for portable binaries.
 vendored-tls = ["native-tls/vendored"]
+# Enables the comparison with graphile-migrate, which needs Node.js.
+conformance = []
 
 [dependencies]
 anyhow = "1"
@@ -28,6 +30,15 @@ url = "2"
 
 [dev-dependencies]
 tempfile = "3"
+
+[[test]]
+name = "conformance"
+required-features = ["conformance"]
+
+[[bench]]
+name = "graphile_migrate"
+harness = false
+required-features = ["conformance"]
 
 [profile.release]
 lto = "thin"

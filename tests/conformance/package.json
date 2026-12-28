@@ -1,0 +1,9 @@
+{
+  "name": "pgmigrate-conformance",
+  "private": true,
+  "description": "The versions of graphile-migrate that pgmigrate is compared to",
+  "dependencies": {
+    "graphile-migrate-1": "npm:graphile-migrate@1.4.1",
+    "graphile-migrate-2": "npm:graphile-migrate@2.0.0-rc.6"
+  }
+}

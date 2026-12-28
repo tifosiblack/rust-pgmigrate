@@ -1,6 +1,8 @@
 //! Pure text helpers: hashing, slugs, placeholders and SQL normalisation.
 
 use std::collections::BTreeMap;
+use std::ops::Range;
+use std::sync::LazyLock;
 
 use anyhow::{Result, bail};
 use regex::{Captures, Regex};
@@ -59,8 +61,12 @@ pub fn compile_placeholders(
         .into_owned())
 }
 
-/// Strips comments and collapses whitespace, leaving strings, quoted
-/// identifiers and dollar-quoted bodies untouched.
+static LANGUAGE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r#"(?i)(?-u:\b)language ['"]?(\w+)"#).unwrap());
+
+/// Strips comments and collapses whitespace, including in the bodies of SQL and
+/// PL/pgSQL functions. Strings, quoted identifiers and any other dollar-quoted
+/// text are left untouched: white space matters in PL/Python, for example.
 ///
 /// Used to tell whether a migration is blank and whether it changed since it
 /// was last run. The result is never executed.
@@ -68,6 +74,8 @@ pub fn normalize(sql: &str) -> String {
     let mut out = String::with_capacity(sql.len());
     let mut gap = false;
     let mut rest = sql;
+    let mut statement = 0;
+    let mut body = None;
 
     while let Some(c) = rest.chars().next() {
         let skipped = if c.is_ascii_whitespace() {
@@ -98,10 +106,47 @@ pub fn normalize(sql: &str) -> String {
             }
             _ => c.len_utf8(),
         };
+        if c == '$' && len > 1 {
+            let tag_len = rest[1..].find('$').map_or(0, |end| end + 2);
+            body = Some(out.len() + tag_len..out.len() + len - tag_len);
+        }
         out.push_str(&rest[..len]);
         rest = &rest[len..];
+        if c == ';' {
+            normalize_body(&mut out, statement, body.take());
+            statement = out.len();
+        }
     }
+    normalize_body(&mut out, statement, body);
     out
+}
+
+/// Normalises the last dollar-quoted text of a statement, given without its
+/// delimiters, if it is the code of a function or of a `do` block. This waits
+/// for the end of the statement, as the language may come last.
+fn normalize_body(out: &mut String, statement: usize, body: Option<Range<usize>>) {
+    let Some(body) = body else {
+        return;
+    };
+    let before = out[statement..body.start].trim_start().to_lowercase();
+    let mut words = before.split(' ').rev();
+    words.next(); // the opening delimiter
+    let is_do = before.starts_with("do ");
+    if !is_do && words.next() != Some("as") {
+        return;
+    }
+    let language = LANGUAGE
+        .captures(&before)
+        .or_else(|| LANGUAGE.captures(&out[body.end..]))
+        .map(|found| found[1].to_lowercase());
+    let is_sql = match language.as_deref() {
+        Some(language) => ["sql", "plpgsql"].contains(&language),
+        None => is_do,
+    };
+    if is_sql {
+        let normalized = normalize(&out[body.clone()]);
+        out.replace_range(body, &normalized);
+    }
 }
 
 pub fn is_blank(sql: &str) -> bool {
@@ -207,14 +252,37 @@ mod tests {
     }
 
     #[test]
+    fn normalize_cleans_function_bodies() {
+        for (sql, expected) in [
+            (
+                "create function f() returns text language SQL as $a$ -- hi\n select  ' -- ' $a$;",
+                "create function f() returns text language SQL as $a$select ' -- '$a$;",
+            ),
+            (
+                "create function f() returns int as\n$$\nbegin -- '\n  return 1;\nend $$ language 'plpgsql'",
+                "create function f() returns int as $$begin return 1; end$$ language 'plpgsql'",
+            ),
+            (
+                "do $$ begin /* a */ execute $q$ b  -- $q$; end $$; select $$ -- $$",
+                "do $$begin execute $q$ b  -- $q$; end$$; select $$ -- $$",
+            ),
+        ] {
+            assert_eq!(normalize(sql), expected);
+        }
+    }
+
+    #[test]
     fn normalize_keeps_quoted_text() {
         for sql in [
             "select '--  a''  b'",
             r"select E'\'  --x'",
             r"select '\' ;",
             r#"select "a  "" --b""#,
-            "do $$ it's  -- kept $$ ;",
-            "do $a$ $$  -- $$ $a$ ;",
+            "select $$ it's  -- kept $$ ;",
+            "select $a$ $$  -- $$ $a$ ;",
+            "comment on table a is $$ b  -- $$",
+            "create function f() returns int as $$\n  return 1 # --\n$$ language plpython3u",
+            "do language plv8 $$ i--;  j $$",
             "select $1 , 'é  é'",
         ] {
             assert_eq!(normalize(sql), sql);
