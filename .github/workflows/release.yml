@@ -1,8 +1,9 @@
 name: Release
 
 on:
-  push:
-    tags: ["v*"]
+  # Started by hand: drafts a release of the version in Cargo.toml. The tag is
+  # created when the draft is published.
+  workflow_dispatch:
   # Checks the builds, without publishing, when the packaging changes.
   pull_request:
     paths: [.github/workflows/release.yml, Cargo.toml]
@@ -32,9 +33,6 @@ jobs:
       FEATURES: ${{ matrix.target == 'x86_64-unknown-linux-musl' && 'vendored-tls' || '' }}
     steps:
       - uses: actions/checkout@v7
-      - name: Check that the tag matches the version
-        if: github.ref_type == 'tag'
-        run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y musl-tools
       - run: rustup toolchain install stable --profile minimal --target "$TARGET" && rustup default stable
@@ -59,12 +57,13 @@ jobs:
           if-no-files-found: error
 
   publish:
-    if: github.ref_type == 'tag'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           path: dist
@@ -73,4 +72,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --draft --generate-notes --verify-tag
+        run: |
+          tag="v$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag"; then
+            echo "::error::$tag already exists: update the version in Cargo.toml first."
+            exit 1
+          fi
+          gh release create "$tag" dist/* --draft --generate-notes --target "$GITHUB_SHA"
