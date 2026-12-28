@@ -49,11 +49,21 @@ deux bases. Ils vérifient aussi :
 - le passage d'un outil à l'autre au milieu d'un projet ;
 - les fonctions de texte (empreintes, en-têtes, noms de fichiers, variables), sur
   20 000 entrées générées pour chacune ;
+- la boucle de `watch` : sauvegardes successives, rapprochées ou faites pendant
+  une exécution, fichier remplacé, dossier de plusieurs fichiers, fichiers inclus ;
 - les [différences voulues](graphile-migrate.md#différences) qui touchent au
   comportement des commandes.
 
 Le texte des messages n'est pas comparé, sauf celui de `status` et de `compile`.
-La boucle de `watch` n'est couverte que par les tests propres à pgmigrate.
+
+Pendant `watch`, chaque version de référence a un défaut que pgmigrate n'a pas :
+
+- la 1.4.1 peut exécuter plusieurs fois une même modification, si plusieurs
+  fichiers sont sauvegardés ensemble ou pendant une exécution ;
+- la 2.0.0-rc.6 ne voit plus `current.sql` s'il est supprimé un moment puis recréé.
+
+Avec plusieurs `watch` sur la même base, pgmigrate exécute chaque modification
+une seule fois, alors que graphile-migrate peut l'exécuter deux fois.
 
 ## Relancer les mesures
 

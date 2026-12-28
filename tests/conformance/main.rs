@@ -11,6 +11,7 @@ mod differences;
 mod scenarios;
 mod support;
 mod text;
+mod watch;
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -24,7 +25,9 @@ use regex::Regex;
 use support::{Project, Tool};
 
 const BOTH: &[Tool] = &[Tool::Graphile1, Tool::Graphile2];
-/// For what only exists in version 2.
+/// For what is only right in version 1.
+const V1: &[Tool] = &[Tool::Graphile1];
+/// For what only exists, or is only right, in version 2.
 const V2: &[Tool] = &[Tool::Graphile2];
 
 /// Checks that a scenario goes the same way with pgmigrate as with `references`.
