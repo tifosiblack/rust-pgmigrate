@@ -10,6 +10,9 @@ use crate::settings::Settings;
 /// "GRAPHILE MIGRATE" on a phone keypad; shared with graphile-migrate.
 const ADVISORY_LOCK: i64 = 4_727_445_306_447_283;
 
+/// Held while running the current migration. Only used by pgmigrate.
+pub const CURRENT_LOCK: i64 = ADVISORY_LOCK + 1;
+
 /// Connects and applies `pgSettings` to the session.
 pub fn connect(settings: &Settings, connection_string: &str) -> Result<Client> {
     let mut client = connection::parse(connection_string)?.connect()?;

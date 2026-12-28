@@ -39,6 +39,10 @@ pub fn run_current(settings: &Settings, target: Target, force_actions: bool) -> 
     let compiled = settings.compile(&body, &database.name)?;
     let normalized = normalize(&compiled);
     let mut client = db::connect(settings, &database.connection_string)?;
+    // The table lock below is shared with graphile-migrate, but it is released
+    // for a moment by a commit. This one, held until disconnecting, prevents
+    // another pgmigrate from running the same change in that moment.
+    client.execute("select pg_advisory_lock($1)", &[&db::CURRENT_LOCK])?;
     // Held throughout, so that no other process runs a current migration.
     const LOCK: &str = "lock graphile_migrate.current in EXCLUSIVE mode";
     let changed = db::with_transaction(&mut client, |client| {
@@ -87,6 +91,7 @@ pub fn run_current(settings: &Settings, target: Target, force_actions: bool) -> 
         )?;
         Ok(changed)
     })?;
+    drop(client); // releases the lock, as actions may run pgmigrate
 
     let without_after = start.elapsed().as_millis();
     if changed || force_actions {
