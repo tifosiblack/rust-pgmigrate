@@ -61,9 +61,12 @@ cargo test -- --include-ignored
 mdbook serve docs
 ```
 
-Pour publier une version, mettre à jour `version` dans `Cargo.toml`, puis
-pousser l'étiquette correspondante, par exemple `v0.1.0`. Les binaires sont
-alors joints à un brouillon de version, à relire puis à publier sur GitHub.
+Pour publier une version :
+
+1. mettre à jour `version` dans `Cargo.toml`, sur `main` ;
+2. lancer [Release](https://github.com/tifosiblack/rust-pgmigrate/actions/workflows/release.yml)
+   avec « Run workflow », qui prépare un brouillon avec les binaires ;
+3. relire et publier le brouillon, ce qui crée l'étiquette Git.
 
 ## Licence
 
