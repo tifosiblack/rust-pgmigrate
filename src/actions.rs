@@ -139,13 +139,7 @@ fn run_command(command: &str, vars: Vec<(&str, String)>) -> Result<()> {
             );
         }
     }
-    let (shell, flag) = if cfg!(windows) {
-        ("cmd", "/C")
-    } else {
-        ("sh", "-c")
-    };
-    let status = Command::new(shell)
-        .args([flag, command])
+    let status = shell(command)
         .env("DATABASE_URL", DO_NOT_USE_DATABASE_URL)
         .envs(vars)
         .stdin(Stdio::null())
@@ -156,6 +150,23 @@ fn run_command(command: &str, vars: Vec<(&str, String)>) -> Result<()> {
         bail!("Command failed: {command}");
     }
     Ok(())
+}
+
+#[cfg(not(windows))]
+fn shell(command: &str) -> Command {
+    let mut shell = Command::new("sh");
+    shell.args(["-c", command]);
+    shell
+}
+
+/// `cmd` does not understand the usual escaping of quotes, so the command is
+/// passed as is. With `/s`, only the outer quotes are removed.
+#[cfg(windows)]
+fn shell(command: &str) -> Command {
+    use std::os::windows::process::CommandExt;
+    let mut shell = Command::new("cmd");
+    shell.raw_arg(format!("/d /s /c \"{command}\""));
+    shell
 }
 
 #[cfg(test)]
