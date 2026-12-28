@@ -252,22 +252,23 @@ fn migrate_status_and_reset() {
 #[ignore = "requires PostgreSQL (TEST_ROOT_DATABASE_URL)"]
 fn actions_and_placeholders() {
     let project = Project::new("actions");
-    let binary = env!("CARGO_BIN_EXE_pgmigrate");
-    project.write(
-        ".gmrc",
-        &format!(
-            r#"{{
-              pgSettings: {{ "search_path": "app,public" }},
-              placeholders: {{ ":GREETING": "!ENV" }},
-              afterReset: ["!setup.sql"],
-              afterCurrent: [
-                {{ _: "command", command: "'{binary}' run seed.sql" }},
-                {{ _: "command", shadow: true, command: "exit 1" }},
-                {{ _: "command", command: "echo $GM_DBNAME $GM_SHADOW $DATABASE_URL > env.txt" }},
-              ],
-            }}"#
-        ),
-    );
+    // Commands go through the system's shell, so their syntax depends on it.
+    let (run_seed, dump_env) = if cfg!(windows) {
+        ("\"%PGMIGRATE%\" run seed.sql", "set > env.txt")
+    } else {
+        ("\"$PGMIGRATE\" run seed.sql", "env > env.txt")
+    };
+    let settings = serde_json::json!({
+        "pgSettings": { "search_path": "app,public" },
+        "placeholders": { ":GREETING": "!ENV" },
+        "afterReset": ["!setup.sql"],
+        "afterCurrent": [
+            { "_": "command", "command": run_seed },
+            { "_": "command", "shadow": true, "command": "exit 1" },
+            { "_": "command", "command": dump_env },
+        ],
+    });
+    project.write(".gmrc", &settings.to_string());
     project.write("migrations/setup.sql", "create schema app;");
     project.write("seed.sql", "insert into greetings values (':GREETING');");
     project.write(
@@ -278,6 +279,7 @@ fn actions_and_placeholders() {
         let output = project
             .command(args)
             .env("GREETING", "hello")
+            .env("PGMIGRATE", env!("CARGO_BIN_EXE_pgmigrate"))
             .output()
             .unwrap();
         assert!(output.status.success(), "{output:#?}");
@@ -290,10 +292,11 @@ fn actions_and_placeholders() {
         project.query("", "select message from app.greetings"),
         "hello"
     );
-    assert_eq!(
-        project.read("env.txt"),
-        format!("{} postgres://PLEASE:USE@GM_DBURL/INSTEAD\n", project.name)
-    );
+    let env = project.read("env.txt");
+    let env: Vec<_> = env.lines().map(str::trim_end).collect();
+    assert!(env.contains(&format!("GM_DBNAME={}", project.name).as_str()));
+    assert!(env.contains(&"DATABASE_URL=postgres://PLEASE:USE@GM_DBURL/INSTEAD"));
+    assert!(!env.iter().any(|line| line.starts_with("GM_SHADOW=")));
 
     project.write(
         "query.sql",
@@ -386,9 +389,9 @@ fn includes_and_forced_actions() {
 
     project.ok(&["current"]);
     project.ok(&["current"]);
-    assert_eq!(project.read("runs.txt"), "x\n");
+    assert_eq!(project.read("runs.txt").lines().count(), 1);
     project.ok(&["current", "--forceActions"]);
-    assert_eq!(project.read("runs.txt"), "x\nx\n");
+    assert_eq!(project.read("runs.txt").lines().count(), 2);
 
     project.ok(&["commit"]);
     let committed = project.read("migrations/committed/000001.sql");
