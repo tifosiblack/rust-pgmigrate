@@ -43,7 +43,7 @@ jobs:
       - name: Package
         run: |
           mkdir dist package
-          cp README.md THIRD_PARTY_LICENSES.md package/
+          cp README.md LICENSE THIRD_PARTY_LICENSES.md package/
           cp "target/$TARGET/release/pgmigrate"* package/
           rm -f package/*.d package/*.pdb
           ./package/pgmigrate --version

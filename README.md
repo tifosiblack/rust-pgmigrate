@@ -64,3 +64,8 @@ mdbook serve docs
 Pour publier une version, mettre à jour `version` dans `Cargo.toml`, puis
 pousser l'étiquette correspondante, par exemple `v0.1.0`. Les binaires sont
 alors joints à un brouillon de version, à relire puis à publier sur GitHub.
+
+## Licence
+
+[MIT](LICENSE). Les parties reprises de graphile-migrate, aussi sous licence MIT,
+sont créditées dans [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
