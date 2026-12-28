@@ -6,13 +6,16 @@
 use std::collections::BTreeMap;
 use std::env;
 use std::fs;
+use std::pin::Pin;
+use std::sync::Arc;
 
 use anyhow::{Context, Result, bail};
-use native_tls::{Certificate, Identity, TlsConnector};
+use native_tls::{Certificate, Identity, TlsConnector, TlsConnectorBuilder};
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, percent_decode_str, utf8_percent_encode};
-use postgres::Client;
 use postgres::config::SslMode;
-use postgres_native_tls::MakeTlsConnector;
+use postgres::{Client, Socket};
+use postgres_native_tls::TlsStream;
+use tokio_postgres::tls::{MakeTlsConnect, TlsConnect};
 use url::Url;
 
 const ENCODED: &AsciiSet = &NON_ALPHANUMERIC
@@ -180,7 +183,7 @@ impl ConnectionInfo {
     /// As in node-postgres, `require` and `verify-ca` verify the certificate
     /// fully unless `uselibpqcompat=true`. With no setting, TLS is used
     /// opportunistically.
-    fn tls(&self, config: &mut postgres::Config) -> Result<MakeTlsConnector> {
+    fn tls(&self, config: &mut postgres::Config) -> Result<LazyTls> {
         let param = |name: &str| self.params.get(name).map(String::as_str);
         let env_mode = env_var("PGSSLMODE");
         let mode = param("sslmode")
@@ -216,7 +219,48 @@ impl ConnectionInfo {
         if let (Some(cert), Some(key)) = (param("sslcert"), param("sslkey")) {
             builder.identity(Identity::from_pkcs8(&read(cert)?, &read(key)?)?);
         }
-        Ok(MakeTlsConnector::new(builder.build()?))
+        Ok(LazyTls {
+            builder: Arc::new(builder),
+            domain: String::new(),
+        })
+    }
+}
+
+/// Builds the TLS connector once the server has accepted to use TLS.
+///
+/// Building it loads the certificates of the system, which takes much longer
+/// than connecting to a nearby server.
+#[derive(Clone)]
+struct LazyTls {
+    builder: Arc<TlsConnectorBuilder>,
+    domain: String,
+}
+
+impl MakeTlsConnect<Socket> for LazyTls {
+    type Stream = TlsStream<Socket>;
+    type TlsConnect = Self;
+    type Error = native_tls::Error;
+
+    fn make_tls_connect(&mut self, domain: &str) -> Result<Self, native_tls::Error> {
+        Ok(Self {
+            builder: self.builder.clone(),
+            domain: domain.into(),
+        })
+    }
+}
+
+impl TlsConnect<Socket> for LazyTls {
+    type Stream = TlsStream<Socket>;
+    type Error = native_tls::Error;
+    type Future = Pin<Box<dyn Future<Output = Result<Self::Stream, Self::Error>> + Send>>;
+
+    fn connect(self, socket: Socket) -> Self::Future {
+        Box::pin(async move {
+            let connector = self.builder.build()?;
+            postgres_native_tls::TlsConnector::new(connector, &self.domain)
+                .connect(socket)
+                .await
+        })
     }
 }
 
