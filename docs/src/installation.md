@@ -20,8 +20,8 @@ xattr -d com.apple.quarantine pgmigrate
 
 ## Depuis les sources
 
-Il faut [Rust](https://rustup.rs) et, sous Linux, les en-têtes d'OpenSSL
-(`libssl-dev` et `pkg-config` sous Debian et Ubuntu).
+Il faut [Rust](https://rustup.rs) 1.95 ou plus récent et, sous Linux, les
+en-têtes d'OpenSSL (`libssl-dev` et `pkg-config` sous Debian et Ubuntu).
 
 ```bash
 cargo install --git https://github.com/tifosiblack/rust-pgmigrate
