@@ -21,8 +21,8 @@ Pour compiler soi-même :
 cargo install --path .
 ```
 
-Sous Linux, la compilation demande les en-têtes d'OpenSSL (`libssl-dev` et
-`pkg-config` sous Debian et Ubuntu).
+La compilation demande Rust 1.95 ou plus récent et, sous Linux, les en-têtes
+d'OpenSSL (`libssl-dev` et `pkg-config` sous Debian et Ubuntu).
 
 ## Démarrage
 

@@ -2,6 +2,7 @@
 name = "pgmigrate"
 version = "0.1.2"
 edition = "2024"
+rust-version = "1.95"
 description = "Roll-forward SQL migration tool for PostgreSQL, modelled on graphile-migrate"
 repository = "https://github.com/tifosiblack/rust-pgmigrate"
 license = "MIT"
